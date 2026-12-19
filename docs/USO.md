@@ -22,6 +22,6 @@ Los CSV usan punto y coma y UTF-8 con BOM para abrir correctamente en Excel en c
 
 ## Versión online
 
-La aplicación está publicada en https://viva-trivia-eight.vercel.app. La administradora abre `/admin` e ingresa con su usuario de Supabase Auth. Desde el control en vivo comparte el código o enlace de participación; cada persona puede entrar desde su propio celular.
+La aplicación está publicada en https://viva-trivia-eight.vercel.app. La administradora abre `/admin`, escribe su nombre y entra sin contraseña. Supabase guarda una sesión anónima en ese navegador; para conservar el acceso a las partidas, usá el mismo navegador y no borres sus datos. Desde el control en vivo comparte el código o enlace de participación; cada persona puede entrar desde su propio celular.
 
 El backend de Supabase usa las migraciones de `supabase/migrations/`. Las variables públicas `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` están configuradas en el entorno de Producción de Vercel. Los cambios posteriores se publican con `npx vercel deploy --prod` desde la carpeta del proyecto.

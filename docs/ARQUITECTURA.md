@@ -9,7 +9,7 @@
 
 ## Seguridad online
 
-Las tablas usan RLS. El administrador se identifica con Supabase Auth. Los invitados no escriben tablas directamente: `join_game` y `submit_answer` son funciones controladas que verifican código, sesión, estado, pregunta activa y hora del servidor. La respuesta correcta y el puntaje se calculan en PostgreSQL. Existe una restricción única para impedir respuestas duplicadas.
+Las tablas usan RLS. El administrador ingresa con un nombre y Supabase Auth crea una identidad anónima persistida en su navegador. Los invitados no escriben tablas directamente: `join_game` y `submit_answer` son funciones controladas que verifican código, sesión, estado, pregunta activa y hora del servidor. La respuesta correcta y el puntaje se calculan en PostgreSQL. Existe una restricción única para impedir respuestas duplicadas.
 
 Las partidas guardan `quiz_snapshot`, por lo que editar un cuestionario no cambia sus partidas históricas. El token de sesión del participante se guarda como hash; nunca queda almacenado en texto plano.
 

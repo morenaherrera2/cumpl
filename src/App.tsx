@@ -34,40 +34,71 @@ function Brand() {
 }
 
 function Header({ admin = false }: { admin?: boolean }) {
-  const navigate = useNavigate()
-  async function leave() {
-    if (hasOnlineBackend) await supabase?.auth.signOut()
-    navigate('/')
-  }
-  return <header className="topbar"><Brand /><nav>{admin ? <button className="header-link" onClick={leave}><LogOut size={18} /> Salir</button> : <Link to="/admin"><Settings size={18} /> Administrar</Link>}</nav></header>
+  const adminName = admin ? localStorage.getItem('viva-admin-name') : null
+  return <header className="topbar"><Brand /><nav>{admin ? <><span className="admin-name">{adminName}</span><Link className="header-link" to="/">Inicio</Link></> : <Link to="/admin"><Settings size={18} /> Administrar</Link>}</nav></header>
 }
 
 function AdminGate({ children }: { children: React.ReactNode }) {
-  const [ready, setReady] = useState(!hasOnlineBackend)
-  const [authenticated, setAuthenticated] = useState(!hasOnlineBackend)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
+  const [checking, setChecking] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [name, setName] = useState(() => localStorage.getItem('viva-admin-name') ?? '')
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!supabase) return
-    void supabase.auth.getSession().then(({ data }) => { setAuthenticated(Boolean(data.session)); setReady(true) })
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => { setAuthenticated(Boolean(session)); setReady(true) })
-    return () => data.subscription.unsubscribe()
+    const auth = supabase?.auth
+    if (!auth) { setReady((localStorage.getItem('viva-admin-name')?.trim().length ?? 0) >= 2); setChecking(false); return }
+    let active = true
+    const restore = async () => {
+      try {
+        const { data, error: sessionError } = await auth.getSession()
+        if (sessionError) throw sessionError
+        if (data.session) {
+          const savedName = localStorage.getItem('viva-admin-name') || data.session.user.user_metadata?.display_name
+          if (typeof savedName === 'string' && savedName.trim().length >= 2) {
+            localStorage.setItem('viva-admin-name', savedName.trim())
+            if (active) { setName(savedName.trim()); setReady(true) }
+          }
+        }
+      } catch {
+        if (active) setError('No pudimos recuperar tu sesión. Intentá de nuevo.')
+      } finally {
+        if (active) setChecking(false)
+      }
+    }
+    void restore()
+    return () => { active = false }
   }, [])
 
-  async function login(event: React.FormEvent) {
+  async function enter(event: React.FormEvent) {
     event.preventDefault()
-    if (!supabase) return
-    setSubmitting(true); setError('')
-    const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (loginError) setError('El correo o la contraseña no coinciden.')
-    setSubmitting(false)
+    const cleanName = name.trim()
+    if (cleanName.length < 2 || cleanName.length > 30) return
+    setSubmitting(true)
+    setError('')
+    try {
+      if (hasOnlineBackend && supabase) {
+        const { data, error: sessionError } = await supabase.auth.getSession()
+        if (sessionError) throw sessionError
+        const result = data.session
+          ? await supabase.auth.updateUser({ data: { display_name: cleanName } })
+          : await supabase.auth.signInAnonymously({ options: { data: { display_name: cleanName } } })
+        if (result.error) throw result.error
+      }
+      localStorage.setItem('viva-admin-name', cleanName)
+      setReady(true)
+    } catch (caught) {
+      const code = typeof caught === 'object' && caught !== null && 'code' in caught ? String(caught.code) : ''
+      setError(code === 'anonymous_provider_disabled'
+        ? 'La sesión sin contraseña todavía no está habilitada en Supabase.'
+        : 'No pudimos iniciar tu sesión. Intentá de nuevo.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  if (!ready) return <Shell><Header /><main className="center-page"><div className="auth-card"><h1>Conectando…</h1></div></main></Shell>
-  if (!authenticated) return <Shell><Header /><main className="center-page"><form className="auth-card" onSubmit={login}><span className="auth-icon"><Settings /></span><h1>Acceso de administradora</h1><p>Ingresá con el usuario que creaste en Supabase.</p>{error && <div className="alert error">{error}</div>}<Field label="Correo"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></Field><Field label="Contraseña"><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></Field><button className="button primary full" disabled={submitting}>{submitting ? 'Ingresando…' : 'Ingresar'}</button></form></main></Shell>
+  if (checking) return <Shell><Header /><main className="center-page"><div className="auth-card"><h1>Conectando…</h1></div></main></Shell>
+  if (!ready) return <Shell><Header /><main className="center-page"><form className="auth-card" onSubmit={enter}><span className="auth-icon"><Settings /></span><h1>Tu sesión de administrador</h1><p>Elegí el nombre con el que vas a organizar la trivia.</p>{error && <div className="alert error">{error}</div>}<Field label="Tu nombre"><input maxLength={30} value={name} onChange={(event) => setName(event.target.value)} placeholder="¿Cómo te llamamos?" autoFocus /></Field><button className="button primary full" disabled={submitting || name.trim().length < 2}>{submitting ? 'Ingresando…' : 'Entrar al panel'}</button><small>Tu sesión queda guardada en este navegador.</small></form></main></Shell>
   return <>{children}</>
 }
 
