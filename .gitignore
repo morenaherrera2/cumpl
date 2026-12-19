@@ -1,5 +1,6 @@
 node_modules
 dist
+.vercel/
 cumpl/
 Libro1.xlsx
 .env
