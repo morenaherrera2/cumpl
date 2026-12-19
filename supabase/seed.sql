@@ -1,0 +1,3 @@
+-- El cuestionario de demostración se crea automáticamente en el modo local.
+-- Al conectar Supabase se importará desde el panel después del primer inicio de sesión,
+-- para que owner_id corresponda al administrador real.
