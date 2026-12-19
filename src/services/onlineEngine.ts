@@ -268,11 +268,11 @@ export const onlineEngine = {
     const game = database.games.find((item) => item.code === code)
     if (!game || game.quizSnapshot.mode === 'individual') return
     const currentQuestion = game.quizSnapshot.questions[game.currentQuestionIndex]
-    const activeCount = game.participants.filter((participant) => participant.active).length
-    const answerCount = game.answers.filter((answer) => answer.questionId === currentQuestion?.id).length
+    const active = game.participants.filter((participant) => participant.active)
+    const everyoneAnswered = active.length > 0 && active.every((participant) => game.answers.some((answer) => answer.questionId === currentQuestion?.id && answer.participantId === participant.id))
     ticking.add(code)
     try {
-      if (game.status === 'question' && ((game.questionEndsAt && Date.now() >= new Date(game.questionEndsAt).getTime()) || (activeCount > 0 && answerCount >= activeCount))) {
+      if (game.status === 'question' && ((game.questionEndsAt && Date.now() >= new Date(game.questionEndsAt).getTime()) || everyoneAnswered)) {
         await this.revealQuestion(code)
       } else if (game.status === 'revealed' && game.quizSnapshot.mode === 'automatic' && game.autoAdvanceAt && Date.now() >= new Date(game.autoAdvanceAt).getTime()) {
         await this.nextQuestion(code)

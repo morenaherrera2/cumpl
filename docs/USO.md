@@ -13,6 +13,7 @@
 - En la sala de espera se puede abrir/cerrar el ingreso y eliminar participantes.
 - En modo manual, el administrador inicia, pausa, cierra cada pregunta y avanza.
 - En modo automático, la aplicación cierra y avanza según los tiempos configurados.
+- Por defecto, cada pregunta dura 15 segundos. Si todos los participantes activos responden antes, se cierra en ese momento; el resultado se muestra 2 segundos y comienza la siguiente pregunta. Este ajuste se aplica a las partidas nuevas.
 - En modo individual, cada participante progresa a su ritmo.
 - Al terminar se habilitan las exportaciones CSV de participantes, respuestas y ranking.
 

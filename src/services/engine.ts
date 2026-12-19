@@ -5,7 +5,7 @@ import type { AppDatabase, Game, Participant, Quiz } from '../types'
 
 const STORAGE_KEY = 'viva-trivia-db-v1'
 const CHANNEL_KEY = 'viva-trivia-sync-v1'
-const CONTENT_REVISION = 3
+const CONTENT_REVISION = 4
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_KEY) : null
 
 type Listener = (database: AppDatabase) => void
@@ -23,7 +23,8 @@ function readDatabase(): AppDatabase {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (!stored) return initialDatabase()
     const database = JSON.parse(stored) as AppDatabase
-    if ((database.contentRevision ?? 1) < CONTENT_REVISION) {
+    const previousRevision = database.contentRevision ?? 1
+    if (previousRevision < CONTENT_REVISION) {
       const existingIndex = database.quizzes.findIndex((quiz) => quiz.id === demoQuiz.id)
       const existing = existingIndex >= 0 ? database.quizzes[existingIndex] : undefined
       const refreshed = {
@@ -38,10 +39,16 @@ function readDatabase(): AppDatabase {
           autoAdvanceSeconds: existing.autoAdvanceSeconds,
           theme: clone(existing.theme),
         } : {}),
-        questions: clone(demoQuiz.questions),
+        questions: previousRevision < 3 ? clone(demoQuiz.questions) : clone(existing?.questions ?? demoQuiz.questions),
       }
       if (existingIndex >= 0) database.quizzes[existingIndex] = refreshed
       else database.quizzes.unshift(refreshed)
+      database.quizzes = database.quizzes.map((quiz) => ({
+        ...quiz,
+        mode: 'automatic',
+        autoAdvanceSeconds: 2,
+        questions: quiz.questions.map((question) => ({ ...question, seconds: 15 })),
+      }))
       database.contentRevision = CONTENT_REVISION
       localStorage.setItem(STORAGE_KEY, JSON.stringify(database))
     }
@@ -130,7 +137,7 @@ export const engine = {
     const now = new Date().toISOString()
     const quiz: Quiz = {
       id: newId('quiz'), name: 'Nuevo cuestionario', description: '', createdAt: now, updatedAt: now,
-      mode: 'manual', scoring: 'speed', feedback: 'after_question', autoAdvanceSeconds: 5,
+      mode: 'automatic', scoring: 'speed', feedback: 'after_question', autoAdvanceSeconds: 2,
       theme: { primary: '#f72585', secondary: '#7b2cbf', background: '#18091f' }, questions: [],
     }
     mutate((database) => database.quizzes.unshift(quiz))
@@ -290,9 +297,9 @@ export const engine = {
     const game = database.games.find((item) => item.code === code)
     if (!game || game.quizSnapshot.mode === 'individual') return
     const currentQuestion = game.quizSnapshot.questions[game.currentQuestionIndex]
-    const activeCount = game.participants.filter((participant) => participant.active).length
-    const answerCount = game.answers.filter((answer) => answer.questionId === currentQuestion?.id).length
-    if (game.status === 'question' && ((game.questionEndsAt && Date.now() >= new Date(game.questionEndsAt).getTime()) || (activeCount > 0 && answerCount >= activeCount))) {
+    const active = game.participants.filter((participant) => participant.active)
+    const everyoneAnswered = active.length > 0 && active.every((participant) => game.answers.some((answer) => answer.questionId === currentQuestion?.id && answer.participantId === participant.id))
+    if (game.status === 'question' && ((game.questionEndsAt && Date.now() >= new Date(game.questionEndsAt).getTime()) || everyoneAnswered)) {
       this.revealQuestion(code)
     } else if (game.status === 'revealed' && game.quizSnapshot.mode === 'automatic' && game.autoAdvanceAt && Date.now() >= new Date(game.autoAdvanceAt).getTime()) {
       this.nextQuestion(code)

@@ -16,10 +16,10 @@ const question = (
     id,
     prompt,
     type: 'multiple',
-    seconds: 18,
     points: 1000 + Math.floor(sourceNumber / 5) * 100,
     options: options(id, values),
     ...extras,
+    seconds: 15,
   }
 }
 
@@ -29,10 +29,10 @@ export const demoQuiz: Quiz = {
   description: 'Una mezcla de cultura general y momentos de mi vida para celebrar mis 22.',
   createdAt: now,
   updatedAt: now,
-  mode: 'manual',
+  mode: 'automatic',
   scoring: 'speed',
   feedback: 'after_question',
-  autoAdvanceSeconds: 5,
+  autoAdvanceSeconds: 2,
   theme: { primary: '#f72585', secondary: '#7b2cbf', background: '#18091f' },
   questions: [
     question(1, '¿Masa fina o masa seca?', [

@@ -213,7 +213,7 @@ function QuizEditor({ quiz, onLaunch, onDuplicate, onDelete }: { quiz: Quiz; onL
 
 function newQuestion(): Question {
   const id = randomId()
-  return { id: `question-${id}`, prompt: 'Nueva pregunta', type: 'multiple', seconds: 20, points: 1000, options: [0, 1, 2, 3].map((index) => ({ id: `option-${randomId()}`, text: `Opción ${index + 1}`, isCorrect: index === 0 })) }
+  return { id: `question-${id}`, prompt: 'Nueva pregunta', type: 'multiple', seconds: 15, points: 1000, options: [0, 1, 2, 3].map((index) => ({ id: `option-${randomId()}`, text: `Opción ${index + 1}`, isCorrect: index === 0 })) }
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="field"><span>{label}</span>{children}</label> }
