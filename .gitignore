@@ -3,8 +3,8 @@ dist
 .vercel/
 cumpl/
 Libro1.xlsx
-.env
-.env.local
+.env*
+!.env.example
 coverage
 *.log
 *.tsbuildinfo

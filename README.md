@@ -15,4 +15,6 @@ Copiá `.env.example` como `.env.local` solamente al conectar el backend. Nunca 
 
 La documentación está en `docs/`, incluido el análisis actualizado de límites gratuitos. El esquema de base de datos y sus políticas de seguridad están en `supabase/migrations/`.
 
-Para la etapa de publicación se recomienda Cloudflare Pages para no compartir los créditos de la cuenta de Netlify existente. El proyecto también incluye reglas SPA y encabezados de seguridad compatibles con hosting estático.
+La versión pública está en https://viva-trivia-eight.vercel.app. La administradora ingresa en `/admin` con su cuenta de Supabase Auth; los participantes entran con el código de la partida. Vercel usa `vercel.json` para servir las rutas directas de la aplicación y necesita `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en el entorno de Producción.
+
+El proyecto de Vercel aún no tiene conexión automática con GitHub. Para publicar cambios desde esta carpeta, ejecutá `npx vercel deploy --prod` con la cuenta de Vercel conectada.
